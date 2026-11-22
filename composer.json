@@ -89,6 +89,7 @@
             "bash scripts/semgrep.sh"
         ],
         "audit:npm": "npm run audit:prod",
+        "lint:npm": "npm run lint:npm",
         "lint:composer": "composer validate --strict --no-check-publish --no-check-version --no-ansi",
         "ci": [
             "@lint:composer",
