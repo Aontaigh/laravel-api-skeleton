@@ -201,7 +201,9 @@ responsibility, not something this repository claims.
 - The PHP CVE floor, PHP version parity, service parity, and application version are gated
   in CI.
 - Dependabot and Renovate propose updates through the same review and test cycle as any
-  feature. A dependency bump that skips CI is not merged.
+  feature. A dependency bump that skips CI is not merged. Renovate is the single writer
+  for MySQL and Valkey across `compose.yaml` and the CI `services:` pins; its config only
+  runs when the Renovate app is installed on the repository.
 
 ## Controlled Releases
 

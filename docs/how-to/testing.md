@@ -159,14 +159,16 @@ run on the host.
 | 9    | **host**        | `bash scripts/run-actionlint.sh`                  | Workflow syntax (`actionlint`) plus the runner labels in [.github/actionlint.yaml](../../.github/actionlint.yaml)       | `Actionlint Passed`                               |
 | 9a   | **host**        | `python3 scripts/lint/lint-runner-labels.py`      | Moving aliases (`ubuntu-latest`) in `runs-on`, including expression fallbacks actionlint cannot evaluate             | `Runner Label Lint Passed`                        |
 | 9b   | **host**        | `python3 scripts/lint/check-base-image-refs.py`   | Every `FROM` and `COPY --from=` in `docker/8.5/Dockerfile` carries a digest and resolves in its registry; a rate-limited probe is inconclusive | `Base Image References Resolved`                  |
-| 10   | host            | `npx --yes -p renovate renovate-config-validator` | `renovate.json` schema                                                                                               | Exit 0                                            |
+| 10   | host            | `npx --yes -p "renovate@44.82.4" renovate-config-validator` | `renovate.json` schema; pinned to `RENOVATE_PACKAGE_VERSION` in CI                                                    | Exit 0                                            |
 | 11   | Sail, seeded DB | `./vendor/bin/sail composer verify:openapi`       | Replays every example in [openapi.yaml](../reference/openapi.yaml) against a live app                                             | `All OpenAPI Examples Verified`                   |
 | 12   | Sail, seeded DB | `bash scripts/pen-test-auth.sh`                   | Live adversarial HTTP probes (see below)                                                                             | `Fail: 0`                                         |
 
 Steps 7a, 7b, 8, 9 and 9b run on the host because each needs a Docker CLI the app container
 does not have; step 7 runs there because its engine is either the pinned image or a matching
 host CLI, and step 9b also needs buildx. Step 9a matches CI's `workflow-lint` job with only
-Python 3, and step 10 is the Renovate config validator.
+Python 3, and step 10 is the Renovate config validator, pinned to the version
+`RENOVATE_PACKAGE_VERSION` sets in `ci.yml` so the local run and the gate resolve
+the same engine.
 
 **npm's release-age policy needs npm 11.10.0 or newer.** `.npmrc` sets
 `min-release-age=7`, which npm added in 11.10.0 ([npm/cli#8965](https://github.com/npm/cli/pull/8965));

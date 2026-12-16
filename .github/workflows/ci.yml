@@ -35,6 +35,9 @@ permissions:
 env:
     # Human-readable tool output in Actions logs (not agent JSON from laravel/pao).
     PAO_DISABLE: 'true'
+    # Pin the validator so a fresh runner cannot validate the config with a
+    # different Renovate release than the one docs/how-to/testing.md names.
+    RENOVATE_PACKAGE_VERSION: '44.82.4'
     # Exists only for the report-only SARIF re-run in the `zizmor` job, which
     # needs `--format sarif` to report rather than block; the blocking audit
     # itself (and the documented local command) reads the pin from
@@ -617,7 +620,7 @@ jobs:
               run: python3 scripts/lint/lint-runner-labels.py
 
             - name: Validate Renovate Config
-              run: npx --yes -p renovate renovate-config-validator
+              run: npx --yes -p "renovate@${{ env.RENOVATE_PACKAGE_VERSION }}" renovate-config-validator
 
     # ---------------------------------------------------------------------
     # Summary Gate

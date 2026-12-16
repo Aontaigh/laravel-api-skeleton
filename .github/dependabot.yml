@@ -1,13 +1,23 @@
-# Dependabot owns every ecosystem it supports natively: GitHub Actions, Composer,
-# npm, and Docker (compose service images and Dockerfiles).
+# Dependabot owns GitHub Actions, Composer, npm, and the Sail Dockerfile under
+# `docker/8.5`.
 #
-# Renovate covers the one surface Dependabot cannot see - `container:` images
-# referenced from workflow YAML - so the two bots never open a pull request for
-# the same dependency.
+# Renovate owns MySQL and Valkey version and digest bumps in `compose.yaml` and
+# CI workflow `services:` together, because `composer verify:service-parity`
+# compares those strings exactly. One bot must update both files in one pull
+# request. See `.github/renovate.json` for `minimumReleaseAge` behaviour on
+# Docker Hub images without usable release timestamps.
 #
-# `cooldown.default-days` delays a version update for 7 days after release, so a
-# compromised or unsigned publish is caught by the ecosystem before it reaches
-# this repository. Security updates ignore the cooldown and land immediately.
+# Renovate also owns the Semgrep and Zizmor engine pins in `scripts/semgrep.sh`
+# and `scripts/run-zizmor.sh` through custom.regex managers; Dependabot cannot
+# read shell scripts. The Renovate app must be installed for either to run.
+#
+# House cadence: weekly on Monday before triage. Version updates wait 7 days
+# after release (`cooldown.default-days`); security updates are a separate
+# repository setting and are not delayed by this schedule or cooldown. Docker
+# has no Dependabot security-update path, so its version entry must stay active.
+# For Docker Hub images the cooldown applies only when tag metadata includes a
+# usable release date; otherwise Dependabot records `cooldown_date_unavailable`
+# and may proceed without waiting.
 
 version: 2
 
@@ -16,31 +26,58 @@ updates:
       directory: /
       schedule:
           interval: weekly
+          day: monday
+          time: '09:00'
+          timezone: Europe/Dublin
       cooldown:
           default-days: 7
+      open-pull-requests-limit: 5
+      rebase-strategy: auto
       labels:
           - dependencies
           - github-actions
-      open-pull-requests-limit: 10
+      groups:
+          github-actions:
+              patterns:
+                  - '*'
+              update-types:
+                  - minor
+                  - patch
 
     - package-ecosystem: composer
       directory: /
       schedule:
           interval: weekly
+          day: monday
+          time: '09:00'
+          timezone: Europe/Dublin
       cooldown:
           default-days: 7
+      open-pull-requests-limit: 5
+      rebase-strategy: auto
       labels:
           - dependencies
           - php
-      open-pull-requests-limit: 10
       # `laravel/framework` majors are deliberate migrations, not automated updates:
       # the framework's upgrade guide, this repo's toolchain, and every consumer's
       # contract move together, so the bump is taken by hand. Minor and patch
-      # updates still arrive weekly.
+      # updates still arrive weekly. The ignore is scoped to version updates, not
+      # security updates (repository-level Dependabot security updates).
       ignore:
           - dependency-name: laravel/framework
             update-types:
                 - version-update:semver-major
+      groups:
+          composer-production:
+              dependency-type: production
+              update-types:
+                  - minor
+                  - patch
+          composer-development:
+              dependency-type: development
+              update-types:
+                  - minor
+                  - patch
 
     # npm is the highest-volume surface here, so minor and patch bumps arrive as
     # one grouped pull request per week. Major bumps stay separate because each
@@ -49,58 +86,48 @@ updates:
       directory: /
       schedule:
           interval: weekly
+          day: monday
+          time: '09:00'
+          timezone: Europe/Dublin
       cooldown:
           default-days: 7
+      open-pull-requests-limit: 5
+      rebase-strategy: auto
       labels:
           - dependencies
           - javascript
-      open-pull-requests-limit: 10
       groups:
-          npm-minor-and-patch:
-              patterns:
-                  - '*'
+          npm-production:
+              dependency-type: production
               update-types:
-                  - patch
                   - minor
+                  - patch
+          npm-development:
+              dependency-type: development
+              update-types:
+                  - minor
+                  - patch
 
-    - package-ecosystem: docker
-      directory: /
-      schedule:
-          interval: weekly
-      cooldown:
-          default-days: 7
-      labels:
-          - dependencies
-          - docker
-      open-pull-requests-limit: 10
-      # Runtime image lines move by hand: a database or cache line change is a
-      # migration - config surface, wire behaviour, dump compatibility - and the
-      # compose stack has to be re-verified with it. Both sources pin a line rather
-      # than a version (`mysql:8.4`, `redis:alpine`), so ignoring the dependency
-      # forfeits no in-line update. `sail-*` images are built locally from the PHP
-      # line this repo already pins, so Dependabot never proposes them.
-      ignore:
-          - dependency-name: mysql
-          - dependency-name: redis
-
-    # The Sail runtime's Dockerfile. The entry above reads `compose.yaml` at the
-    # repository root; this one reads `docker/8.5/Dockerfile`, whose Ubuntu base
-    # is pinned by tag and index digest. Ignoring all three semver update types
-    # leaves digest-only updates enabled (dependabot/dependabot-core#6628): the
-    # Noble line is a deliberate migration tied to the sury.org PPA, while a
-    # republished digest carries the security fixes that a pin would otherwise
-    # hide. `scripts/lint/check-base-image-refs.py` fails a pruned digest in
-    # review instead of at build time.
+    # Sail runtime (`docker/8.5/Dockerfile`). Ubuntu is pinned by Noble tag and
+    # index digest. Ignoring all three semver update types leaves digest-only
+    # updates enabled (dependabot/dependabot-core#6628): the Noble line is a
+    # deliberate migration tied to the sury.org PPA, while a republished digest
+    # carries the security fixes that a pin would otherwise hide.
+    # `scripts/lint/check-base-image-refs.py` fails a pruned digest in review.
     - package-ecosystem: docker
       directory: /docker/8.5
       schedule:
           interval: weekly
+          day: monday
+          time: '09:00'
+          timezone: Europe/Dublin
       cooldown:
           default-days: 7
+      open-pull-requests-limit: 5
+      rebase-strategy: auto
       labels:
           - dependencies
           - docker
-      open-pull-requests-limit: 3
       ignore:
           - dependency-name: ubuntu
             update-types:

@@ -11,6 +11,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Documentation Restructured:** `docs/` now follows Diátaxis (`tutorials/`, `how-to/`, `reference/`, `explanation/`); the repository README and cross-links were updated. Flat paths from the previous layout remain as one-line redirect stubs for one release cycle.
 - **Docker Bootstrap Uses the Built App Image:** The Quick Start and local-development guide build the pinned PHP 8.5.12 app image and run `composer install` inside it, replacing the floating PHP 8.4 Sail Composer image. The host-only `composer setup` script is removed because its host npm and Artisan steps conflicted with the Sail-first workflow.
+- **Dependabot House Cadence:** `.github/dependabot.yml` now runs weekly on Monday 09:00
+  Europe/Dublin with documented 7-day cooldown behaviour, `rebase-strategy: auto`,
+  grouped minor/patch updates (Composer production vs development, npm production vs
+  development, GitHub Actions), and an open pull request cap of 5 per ecosystem.
+  Commit subjects keep Dependabot's `chore(deps)` / `chore(deps-dev)` detection.
+  The dead root `docker` entry is removed; Sail Ubuntu digest refreshes stay on
+  `/docker/8.5`.
+- **Renovate Service Stack Parity:** `.github/renovate.json` enables the
+  `docker-compose` manager and groups each of MySQL and Valkey with workflow
+  `services:` images (`service stack mysql` and `service stack valkey` with
+  `service-stack-*` branch slugs), so one pull
+  request per engine updates `compose.yaml` and `.github/workflows/ci.yml` together
+  and `composer verify:service-parity` stays green. Major line jumps for those
+  images remain manual; `minimumReleaseAge` caveats for Docker Hub are documented
+  in the config.
+- **Renovate Engine Pins and Validator:** `.github/renovate.json` adds `custom.regex`
+  managers for the digest-pinned Semgrep (`scripts/semgrep.sh`) and Zizmor
+  (`scripts/run-zizmor.sh`) engines, so those pins stop being hand-bumped. CI pins
+  `RENOVATE_PACKAGE_VERSION` to `44.82.4` and the testing runbook names the same
+  version, so a fresh runner or laptop validates the config with one engine. The
+  Renovate app is required for the config to run.
+
+### Fixed
+
+- **Symfony Security Advisories Patched:** `composer update "symfony/*"
+  --with-all-dependencies` moves the Symfony 8.2 line from 8.2.1 to 8.2.2, clearing
+  27 advisories across six packages reported on 2026-12-16, including
+  `symfony/error-handler` CVE-2026-149630 and `symfony/routing`
+  CVE-2026-149619/CVE-2026-149621. `composer audit --locked` is clean.
 
 ## [4.0.2] - 2026-11-19
 
