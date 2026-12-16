@@ -7,9 +7,10 @@
 # request. See `.github/renovate.json` for `minimumReleaseAge` behaviour on
 # Docker Hub images without usable release timestamps.
 #
-# Renovate also owns the Semgrep and Zizmor engine pins in `scripts/semgrep.sh`
-# and `scripts/run-zizmor.sh` through custom.regex managers; Dependabot cannot
-# read shell scripts. The Renovate app must be installed for either to run.
+# Renovate also owns the tool pins in `scripts/` (Semgrep, Zizmor, Hadolint,
+# ShellCheck, actionlint) and the mirror-prefixed CI service images through
+# custom.regex managers; Dependabot cannot read shell variables or the mirror
+# registry. The Renovate app must be installed for either to run.
 #
 # House cadence: weekly on Monday before triage. Version updates wait 7 days
 # after release (`cooldown.default-days`); security updates are a separate

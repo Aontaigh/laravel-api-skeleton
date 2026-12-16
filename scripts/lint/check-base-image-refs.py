@@ -59,6 +59,7 @@ Exit codes: 0 clean, 1 a reference does not resolve, 2 bad invocation or no Dock
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import shutil
 import subprocess
@@ -215,13 +216,36 @@ def is_digest_pinned(reference: str) -> bool:
     return "@sha256:" in reference
 
 
+def probe_reference(reference: str) -> str:
+    """Rewrite a Docker Hub reference through the configured registry mirror.
+
+    CI sets `BASE_IMAGE_MIRROR` so the digest is resolved without spending the
+    hosted runner's Docker Hub quota. The digest is unchanged, so the mirror
+    can only serve the same content; non-Docker-Hub registries are left alone.
+    """
+    mirror = os.environ.get("BASE_IMAGE_MIRROR", "").strip().rstrip("/")
+    if not mirror or "@sha256:" not in reference:
+        return reference
+
+    name, digest = reference.rsplit("@", 1)
+    registry, separator, path = name.partition("/")
+
+    if not separator:
+        return f"{mirror}/library/{name}@{digest}"
+
+    if registry in {"docker.io", "index.docker.io"}:
+        return f"{mirror}/{path}@{digest}"
+
+    return reference
+
+
 def resolves(reference: str, attempts: int) -> tuple[bool, str]:
     """Whether a reference resolves, with the tool's own error text for the report."""
     last = ""
     for _ in range(attempts):
         try:
             result = subprocess.run(
-                ["docker", "buildx", "imagetools", "inspect", reference],
+                ["docker", "buildx", "imagetools", "inspect", probe_reference(reference)],
                 capture_output=True,
                 text=True,
                 timeout=120,

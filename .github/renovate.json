@@ -5,14 +5,32 @@
   "customManagers": [
     {
       "customType": "regex",
-      "description": "Engine images pinned by digest in shell scripts: Semgrep in scripts/semgrep.sh, Zizmor in scripts/run-zizmor.sh. No built-in manager reads a shell variable, and the digest keeps the local run and the gate on one engine.",
+      "description": "Tool images are pinned by digest in shell scripts and pulled through mirror.gcr.io in CI. The depName captures stay on Docker Hub so Renovate resolves releases, not the mirror cache.",
       "managerFilePatterns": [
         "/^scripts/semgrep\\.sh$/",
-        "/^scripts/run-zizmor\\.sh$/"
+        "/^scripts/run-zizmor\\.sh$/",
+        "/^scripts/run-hadolint\\.sh$/",
+        "/^scripts/run-shellcheck\\.sh$/",
+        "/^scripts/run-actionlint\\.sh$/"
       ],
       "matchStrings": [
-        "SEMGREP_IMAGE=\"\\$\\{SEMGREP_IMAGE:-(?<depName>semgrep/semgrep):(?<currentValue>[^@\"]+)@(?<currentDigest>sha256:[a-f0-9]{64})\\}\"",
-        "ZIZMOR_IMAGE=\"\\$\\{ZIZMOR_IMAGE:-(?<depName>ghcr\\.io/zizmorcore/zizmor):(?<currentValue>[^@\"]+)@(?<currentDigest>sha256:[a-f0-9]{64})\\}\""
+        "SEMGREP_IMAGE=\"\\$\\{SEMGREP_IMAGE:-mirror\\.gcr\\.io/(?<depName>semgrep/semgrep):(?<currentValue>[^@\"]+)@(?<currentDigest>sha256:[a-f0-9]{64})\\}\"",
+        "ZIZMOR_IMAGE=\"\\$\\{ZIZMOR_IMAGE:-(?<depName>ghcr\\.io/zizmorcore/zizmor):(?<currentValue>[^@\"]+)@(?<currentDigest>sha256:[a-f0-9]{64})\\}\"",
+        "HADOLINT_IMAGE=\"\\$\\{HADOLINT_IMAGE:-mirror\\.gcr\\.io/(?<depName>hadolint/hadolint):(?<currentValue>[^@\"]+)@(?<currentDigest>sha256:[a-f0-9]{64})\\}\"",
+        "SHELLCHECK_IMAGE=\"\\$\\{SHELLCHECK_IMAGE:-mirror\\.gcr\\.io/(?<depName>koalaman/shellcheck):(?<currentValue>[^@\"]+)@(?<currentDigest>sha256:[a-f0-9]{64})\\}\"",
+        "ACTIONLINT_IMAGE=\"\\$\\{ACTIONLINT_IMAGE:-mirror\\.gcr\\.io/(?<depName>rhysd/actionlint):(?<currentValue>[^@\"]+)@(?<currentDigest>sha256:[a-f0-9]{64})\\}\""
+      ],
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "CI service images and the zizmor SARIF override carry the same digests through mirror.gcr.io or GHCR. The depName captures map back to Docker Hub so Renovate resolves releases and groups the service pins with compose.yaml.",
+      "managerFilePatterns": ["/^\\.github/workflows/ci\\.yml$/"],
+      "matchStrings": [
+        "image: mirror\\.gcr\\.io/library/(?<depName>mysql):(?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]{64})",
+        "image: mirror\\.gcr\\.io/(?<depName>valkey/valkey):(?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]{64})",
+        "ZIZMOR_IMAGE: (?<depName>ghcr\\.io/zizmorcore/zizmor):(?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]{64})"
       ],
       "datasourceTemplate": "docker",
       "versioningTemplate": "docker"
@@ -21,9 +39,9 @@
   "minimumReleaseAge": "7 days",
   "packageRules": [
     {
-      "description": "Dependabot owns GitHub Actions, Composer, npm, and the Sail Dockerfile (weekly Monday 09:00 Europe/Dublin, 7-day cooldown). Renovate owns only service images that must stay aligned across compose.yaml and CI workflow services for composer verify:service-parity, plus the Semgrep and Zizmor engine pins in scripts/semgrep.sh and scripts/run-zizmor.sh. Root minimumReleaseAge applies when Docker Hub exposes a usable release timestamp; otherwise Renovate logs no-releaseTimestamp warnings and may fall back to tag_last_pushed, which can mis-age digest updates (renovatebot/renovate#38659).",
+      "description": "Dependabot owns GitHub Actions, Composer, npm, and the Sail Dockerfile (weekly Monday 09:00 Europe/Dublin, 7-day cooldown). Renovate owns only the service images that must stay aligned across compose.yaml and CI workflow services for composer verify:service-parity, plus the mirror-prefixed CI service lines and the digest-pinned tool images in scripts/. Root minimumReleaseAge applies when Docker Hub exposes a usable release timestamp; otherwise Renovate logs no-releaseTimestamp warnings and may fall back to tag_last_pushed, which can mis-age digest updates (renovatebot/renovate#38659).",
       "matchManagers": ["github-actions"],
-      "matchDepTypes": ["action", "workflow", "github-runner", "uses-with", "container"],
+      "matchDepTypes": ["action", "workflow", "github-runner", "uses-with", "container", "service"],
       "enabled": false,
       "minimumReleaseAge": "7 days"
     },

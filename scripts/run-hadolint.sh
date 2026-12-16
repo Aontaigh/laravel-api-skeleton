@@ -24,7 +24,7 @@ set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-HADOLINT_IMAGE="${HADOLINT_IMAGE:-hadolint/hadolint:v2.15.1-debian@sha256:9a3944b7fddcb947d1ffd90829ac1a6e5c30479223358f249d8b96c7d0019e27}"
+HADOLINT_IMAGE="${HADOLINT_IMAGE:-mirror.gcr.io/hadolint/hadolint:v2.15.1-debian@sha256:9a3944b7fddcb947d1ffd90829ac1a6e5c30479223358f249d8b96c7d0019e27}"
 
 # -----------------------------------------------------------------------------
 # Docker

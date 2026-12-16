@@ -87,6 +87,22 @@ function imageRole(string $image): ?string
 }
 
 /**
+ * Normalize a registry prefix before comparing two pinned references.
+ *
+ * compose.yaml is canonical Docker Hub; CI may read the same digest through
+ * mirror.gcr.io to avoid Docker Hub's anonymous pull quota. The digest is the
+ * identity that matters, so `library/`, `docker.io/`, and `mirror.gcr.io/`
+ * prefixes are not treated as a service difference.
+ */
+function normalizeImage(string $image): string
+{
+    $image = preg_replace('#^(?:docker\.io/|index\.docker\.io/)#', '', $image);
+    $image = preg_replace('#^mirror\.gcr\.io/#', '', $image);
+
+    return preg_replace('#^library/#', '', $image);
+}
+
+/**
  * Every image the compose file declares, keyed by the role it fills.
  *
  * @param  string                $compose the compose file's contents
@@ -311,7 +327,7 @@ if ($compose === null) {
 
             check(
                 sprintf('%s %s service runs the compose.yaml image', $label, $role),
-                $expected !== '' && $image === $expected,
+                $expected !== '' && normalizeImage($image) === normalizeImage($expected),
                 sprintf('CI %s, compose %s', $image, $expected === '' ? '(no image)' : $expected)
             );
         }

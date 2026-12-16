@@ -44,6 +44,10 @@ env:
     # `scripts/run-zizmor.sh`. The wrapper takes this value from the
     # environment, so CI overrides its default rather than the two disagreeing.
     ZIZMOR_IMAGE: ghcr.io/zizmorcore/zizmor:1.31.1@sha256:42d409dbb851d4c5d35a058cf042b828bea1e3f2884378c526eb0974780e18d9
+    # Hosted runners exhaust Docker Hub's anonymous pull quota. Read the same
+    # digest through Google's Docker Hub mirror; compose.yaml stays canonical,
+    # and verify:service-parity normalizes the registry prefix.
+    BASE_IMAGE_MIRROR: mirror.gcr.io
 
 jobs:
     # ---------------------------------------------------------------------
@@ -228,7 +232,7 @@ jobs:
 
         services:
             mysql:
-                image: mysql:8.4.13@sha256:76f0358884cb92d9a086d24e5671c38048d3fef40f2588703d73eb55392d6b69
+                image: mirror.gcr.io/library/mysql:8.4.13@sha256:76f0358884cb92d9a086d24e5671c38048d3fef40f2588703d73eb55392d6b69
                 env:
                     MYSQL_ROOT_PASSWORD: password
                     MYSQL_USER: sail
@@ -353,7 +357,7 @@ jobs:
 
         services:
             mysql:
-                image: mysql:8.4.13@sha256:76f0358884cb92d9a086d24e5671c38048d3fef40f2588703d73eb55392d6b69
+                image: mirror.gcr.io/library/mysql:8.4.13@sha256:76f0358884cb92d9a086d24e5671c38048d3fef40f2588703d73eb55392d6b69
                 env:
                     MYSQL_ROOT_PASSWORD: password
                     MYSQL_USER: sail
@@ -367,7 +371,7 @@ jobs:
                     --health-timeout 5s
                     --health-retries 10
             redis:
-                image: valkey/valkey:9.1.2-alpine@sha256:48332870af354a799964c0012ae1194a0bf2bf894eb508f945810596dc2d8d11
+                image: mirror.gcr.io/valkey/valkey:9.1.2-alpine@sha256:48332870af354a799964c0012ae1194a0bf2bf894eb508f945810596dc2d8d11
                 ports:
                     - 6379:6379
                 options: >-

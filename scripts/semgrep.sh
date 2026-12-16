@@ -26,7 +26,7 @@ cd "${REPO_ROOT}"
 # Pin the engine by digest so CI and laptops run the same Semgrep. The tag
 # carries the release a local CLI has to match; the digest keeps the image
 # immutable. Override SEMGREP_IMAGE when testing a newer engine.
-SEMGREP_IMAGE="${SEMGREP_IMAGE:-semgrep/semgrep:1.177.0@sha256:acaac22ffc7b7cc5926de0751b223bce0b2491c33d18422fa72f632c78d81198}"
+SEMGREP_IMAGE="${SEMGREP_IMAGE:-mirror.gcr.io/semgrep/semgrep:1.177.0@sha256:acaac22ffc7b7cc5926de0751b223bce0b2491c33d18422fa72f632c78d81198}"
 
 # The release the pin names, derived from the reference rather than repeated,
 # so overriding SEMGREP_IMAGE moves both together. The digest goes first and

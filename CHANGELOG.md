@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **CI Registry Mirror:** CI now reads every Docker Hub image through `mirror.gcr.io` at the same digest: the MySQL and Valkey services, the Hadolint, ShellCheck, actionlint, and Semgrep engines, and the Ubuntu base-image probe. `compose.yaml` and `docker/8.5/Dockerfile` stay canonical; `verify:service-parity` and the base-image probe normalize the registry prefix, and the scripts keep their digest pins. This avoids the hosted runner's anonymous Docker Hub pull quota without changing the image bytes.
 - **Documentation Restructured:** `docs/` now follows Diátaxis (`tutorials/`, `how-to/`, `reference/`, `explanation/`); the repository README and cross-links were updated. Flat paths from the previous layout remain as one-line redirect stubs for one release cycle.
 - **Docker Bootstrap Uses the Built App Image:** The Quick Start and local-development guide build the pinned PHP 8.5.12 app image and run `composer install` inside it, replacing the floating PHP 8.4 Sail Composer image. The host-only `composer setup` script is removed because its host npm and Artisan steps conflicted with the Sail-first workflow.
 - **Dependabot House Cadence:** `.github/dependabot.yml` now runs weekly on Monday 09:00
@@ -28,14 +29,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and `composer verify:service-parity` stays green. Major line jumps for those
   images remain manual; `minimumReleaseAge` caveats for Docker Hub are documented
   in the config.
-- **Renovate Engine Pins and Validator:** `.github/renovate.json` adds `custom.regex`
-  managers for the digest-pinned Semgrep (`scripts/semgrep.sh`) and Zizmor
-  (`scripts/run-zizmor.sh`) engines, so those pins stop being hand-bumped. CI pins
- `RENOVATE_PACKAGE_VERSION` to `44.82.4` and the testing runbook names the same
- version, so a fresh runner or laptop validates the config with one engine. Each
- `packageRules` entry states the 7-day `minimumReleaseAge` explicitly so the
- Semgrep Renovate rule passes; the Renovate app is still required for the config
- to run.
+- **Renovate Tool and Mirror Pins:** `.github/renovate.json` adds `custom.regex`
+  managers for the digest-pinned tool engines (Semgrep, Zizmor, Hadolint,
+  ShellCheck, actionlint) and the mirror-prefixed CI service images, so those
+  pins stop being hand-bumped and stay grouped with `compose.yaml`. CI pins
+  `RENOVATE_PACKAGE_VERSION` to `44.82.4` and the testing runbook names the same
+  version, so a fresh runner or laptop validates the config with one engine. Each
+  `packageRules` entry states the 7-day `minimumReleaseAge` explicitly so the
+  Semgrep Renovate rule passes; the Renovate app is still required for the config
+  to run.
 
 ### Fixed
 
