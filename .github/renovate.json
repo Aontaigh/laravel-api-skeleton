@@ -32,21 +32,24 @@
       "matchDatasources": ["docker"],
       "matchPackageNames": ["mysql"],
       "groupName": "service stack mysql",
-      "groupSlug": "service-stack-mysql"
+      "groupSlug": "service-stack-mysql",
+      "minimumReleaseAge": "7 days"
     },
     {
       "description": "Valkey version and digest bumps must move together in compose.yaml and every workflow services: block, or verify:service-parity fails.",
       "matchDatasources": ["docker"],
       "matchPackageNames": ["valkey/valkey"],
       "groupName": "service stack valkey",
-      "groupSlug": "service-stack-valkey"
+      "groupSlug": "service-stack-valkey",
+      "minimumReleaseAge": "7 days"
     },
     {
       "description": "MySQL stays on the 8.4 LTS line; Valkey stays wire-compatible with phpredis. Line changes are deliberate migrations.",
       "matchDatasources": ["docker"],
       "matchPackageNames": ["mysql", "valkey/valkey"],
       "matchUpdateTypes": ["major"],
-      "enabled": false
+      "enabled": false,
+      "minimumReleaseAge": "7 days"
     }
   ]
 }

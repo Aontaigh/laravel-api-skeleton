@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.3] - 2026-12-16
+
 ### Changed
 
 - **Documentation Restructured:** `docs/` now follows Diátaxis (`tutorials/`, `how-to/`, `reference/`, `explanation/`); the repository README and cross-links were updated. Flat paths from the previous layout remain as one-line redirect stubs for one release cycle.
@@ -29,9 +31,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Renovate Engine Pins and Validator:** `.github/renovate.json` adds `custom.regex`
   managers for the digest-pinned Semgrep (`scripts/semgrep.sh`) and Zizmor
   (`scripts/run-zizmor.sh`) engines, so those pins stop being hand-bumped. CI pins
-  `RENOVATE_PACKAGE_VERSION` to `44.82.4` and the testing runbook names the same
-  version, so a fresh runner or laptop validates the config with one engine. The
-  Renovate app is required for the config to run.
+ `RENOVATE_PACKAGE_VERSION` to `44.82.4` and the testing runbook names the same
+ version, so a fresh runner or laptop validates the config with one engine. Each
+ `packageRules` entry states the 7-day `minimumReleaseAge` explicitly so the
+ Semgrep Renovate rule passes; the Renovate app is still required for the config
+ to run.
 
 ### Fixed
 
@@ -1287,7 +1291,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **OpenAPI and Docs:** OpenAPI specification, permissions reference, and performance notes
 - **CI Quality Gates:** CI quality gates: Pint, Larastan level 10, PHPUnit with 90% line-coverage gate, and `composer audit`
 - **Laravel Sail Setup:** Laravel Sail setup with MySQL and Redis for local development
-[Unreleased]: https://github.com/Aontaigh/laravel-api-skeleton/compare/v4.0.2...HEAD
+[Unreleased]: https://github.com/Aontaigh/laravel-api-skeleton/compare/v4.0.3...HEAD
+[4.0.3]: https://github.com/Aontaigh/laravel-api-skeleton/compare/v4.0.2...v4.0.3
 [4.0.2]: https://github.com/Aontaigh/laravel-api-skeleton/compare/v4.0.1...v4.0.2
 [4.0.1]: https://github.com/Aontaigh/laravel-api-skeleton/compare/v4.0.0...v4.0.1
 [4.0.0]: https://github.com/Aontaigh/laravel-api-skeleton/compare/v3.6.0...v4.0.0
