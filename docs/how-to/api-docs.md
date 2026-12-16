@@ -64,7 +64,7 @@ opening the page; an unauthenticated request receives the `401` envelope.
 npx @redocly/cli preview-docs ../reference/openapi.yaml
 ```
 
-**Stoplight Elements** - drop the file into [Stoplight Studio](https://stoplight.io/studio)
+**Stoplight Elements** - drop the file into [Stoplight Studio](https://github.com/stoplightio/studio)
 or serve Elements against the spec URL.
 
 ## Import into a Client
@@ -131,7 +131,7 @@ When you add or change an endpoint:
 6. Run [ApiDocsTest](../../tests/Feature/Http/ApiDocsTest.php) and the full test suite
 7. Re-verify response examples against a running app:
    `./vendor/bin/sail composer verify:openapi` (requires Sail + seeded DB)
-8. Optional: lint the spec in CI with [Spectral](https://stoplight.io/open-source/spectral)
+8. Optional: lint the spec in CI with [Spectral](https://github.com/stoplightio/spectral)
 
 The spec deliberately documents the shared index query contract (`sort`,
 `fields[{resource}]`, `include`, `filter[search]`, pagination) in detail - that

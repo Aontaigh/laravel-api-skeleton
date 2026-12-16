@@ -40,6 +40,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   27 advisories across six packages reported on 2026-12-16, including
   `symfony/error-handler` CVE-2026-149630 and `symfony/routing`
   CVE-2026-149619/CVE-2026-149621. `composer audit --locked` is clean.
+- **Docs Links Repointed:** the OpenAPI tooling page now links Stoplight Studio and
+  Spectral at their GitHub repositories instead of `stoplight.io`, which answers the
+  link gate with `403` for automated runners.
 
 ## [4.0.2] - 2026-11-19
 
