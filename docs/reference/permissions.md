@@ -16,6 +16,9 @@ Policy or request concern.
 [AuthAuditLogPolicy](../../app/Policies/AuthAuditLogPolicy.php),
 [PermissionPolicy](../../app/Policies/PermissionPolicy.php),
 [TeamPolicy](../../app/Policies/TeamPolicy.php),
+[PlayEventPolicy](../../app/Policies/PlayEventPolicy.php),
+[PlayEventImportPolicy](../../app/Policies/PlayEventImportPolicy.php),
+[MemberPolicy](../../app/Policies/MemberPolicy.php),
 [WebSessionPolicy](../../app/Policies/WebSessionPolicy.php),
 [WebhookEndpointPolicy](../../app/Policies/WebhookEndpointPolicy.php).
 
@@ -56,6 +59,11 @@ Policy or request concern.
 | `teams.create`           | Access to `POST /api/teams`                                                                                                                              | `TeamPolicy::create()`                                                                                                                                           |
 | `teams.update`           | Access to `PATCH /api/teams/{team}`                                                                                                                      | `TeamPolicy::update()`                                                                                                                                           |
 | `teams.delete`           | Access to `DELETE /api/teams/{team}`                                                                                                                     | `TeamPolicy::delete()`                                                                                                                                           |
+| `play-events.list`       | Access to `GET /api/play-events`                                                                                                                         | `PlayEventPolicy::viewAny()`                                                                                                                                     |
+| `play-events.create`     | Access to `POST /api/play-events`                                                                                                                        | `PlayEventPolicy::create()`                                                                                                                                      |
+| `play-events.import`     | Access to `POST /api/play-event-imports`                                                                                                                 | `PlayEventPolicy::import()`                                                                                                                                      |
+| `play-event-imports.list` | Access to `GET /api/play-event-imports`                                                                                                                 | `PlayEventImportPolicy::viewAny()`                                                                                                                               |
+| `members.list`           | Access to `GET /api/members`                                                                                                                             | `MemberPolicy::viewAny()`                                                                                                                                        |
 | `permissions.list`       | Access to `GET /api/permissions`                                                                                                                         | `PermissionPolicy::viewAny()`                                                                                                                                    |
 
 ### Notes
@@ -147,6 +155,14 @@ creation, update, and deletion are Admin-only (`teams.create`, `teams.update`,
 `teams.delete`). `DELETE /api/teams/{team}` answers `422` while the Team still
 has assigned Users - the guard lives in `DeleteTeamAction`, so members are never
 silently un-scoped to `team_id` null. Reassign or remove the members first.
+
+#### Points Ledger
+
+Play Event listing, import-audit listing, and Member listing are shared with
+Managers (`play-events.list`, `play-event-imports.list`, `members.list`).
+Recording a bet and uploading a club export are Admin-only (`play-events.create`,
+`play-events.import`). The ledger is append-only: there is no show, update, or
+delete. A repeated `(club, bet_id)` on `POST /api/play-events` answers `409`.
 
 #### Webhooks
 
@@ -299,7 +315,7 @@ After `migrate:fresh --seed`, a demo client is available:
 | Role        | Permissions                                                                                                                                                                                           |
 | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Admin**   | All permissions                                                                                                                                                                                       |
-| **Manager** | `users.list`, `users.update`, `users.delete`, `roles.list`, `teams.list`, `tokens.list-own`, `tokens.create-own`, `tokens.revoke-own`, `permissions.list`, `sessions.list-own`, `sessions.revoke-own` |
+| **Manager** | `users.list`, `users.update`, `users.delete`, `roles.list`, `teams.list`, `play-events.list`, `play-event-imports.list`, `members.list`, `tokens.list-own`, `tokens.create-own`, `tokens.revoke-own`, `permissions.list`, `sessions.list-own`, `sessions.revoke-own` |
 | **User**    | `tokens.list-own`, `tokens.create-own`, `tokens.revoke-own`, `permissions.list`, `sessions.list-own`, `sessions.revoke-own`                                                                           |
 | **Service** | `users.list`, `users.list-all`, `users.view-email`, `roles.list` (machine identity only - no interactive login)                                                                                       |
 

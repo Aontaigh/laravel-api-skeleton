@@ -171,6 +171,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Play Event Import
+    |--------------------------------------------------------------------------
+    |
+    | Per-user ceiling for POST /api/play-event-imports, on top of the shared
+    | API bucket. The upload is synchronous and capped at 1024 KB, and this
+    | limiter is the other half of that bound.
+    |
+    */
+
+    'play_event_import_rate_limit_per_minute' => (int) env('API_PLAY_EVENT_IMPORT_RATE_LIMIT_PER_MINUTE', 10),
+
+    /*
+    |--------------------------------------------------------------------------
     | Password Length Cap
     |--------------------------------------------------------------------------
     |

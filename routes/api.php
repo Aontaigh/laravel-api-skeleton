@@ -474,4 +474,31 @@ Route::middleware(['auth:sanctum', 'active.account', 'session.version', 'session
     Route::delete('/teams/{team}', \App\Http\Controllers\Teams\DestroyTeamController::class)
         ->name('teams.destroy');
 
+    /*
+    |--------------------------------------------------------------------------
+    | Points Ledger
+    |--------------------------------------------------------------------------
+    |
+    | Play Events are append-only. The same write records one bet and imports
+    | a club export. Members are listed with a points balance. Import rows are
+    | the audit. There is no show, update, or delete.
+    |
+    */
+
+    Route::get('/play-events', \App\Http\Controllers\PlayEvents\PlayEventIndexController::class)
+        ->name('play-events.index');
+
+    Route::post('/play-events', \App\Http\Controllers\PlayEvents\StorePlayEventController::class)
+        ->name('play-events.store');
+
+    Route::get('/members', \App\Http\Controllers\Members\MemberIndexController::class)
+        ->name('members.index');
+
+    Route::get('/play-event-imports', \App\Http\Controllers\PlayEventImports\PlayEventImportIndexController::class)
+        ->name('play-event-imports.index');
+
+    Route::post('/play-event-imports', \App\Http\Controllers\PlayEventImports\StorePlayEventImportController::class)
+        ->middleware('throttle:play-event-imports')
+        ->name('play-event-imports.store');
+
 });

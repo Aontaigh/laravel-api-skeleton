@@ -185,6 +185,8 @@ tags:
     description: Role Index and Show (Read-Only)
   - name: Teams
     description: Team Index, Show, Creation, Update, and Deletion
+  - name: Play Events
+    description: Append-Only Play Ledger, Club Export Import, and Member Points Balance
   - name: Webhooks
     description: Admin-Managed Outbound Webhook Subscriptions - Signed Deliveries With Retries
   - name: Permissions
@@ -2682,6 +2684,269 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
+  /play-events:
+    get:
+      tags: [Play Events]
+      summary: List Play Events
+      description: |
+        Paginated Play Event list, newest `played_at` first. Requires
+        `play-events.list` (Admin and Manager).
+
+        **Sort Whitelist:** `played_at`, `id` (default `-played_at`).
+
+        **Filter:** `filter[card]` and `filter[club]`, exact match. An unknown
+        card is an empty `200`, not a `404`.
+
+        **Include:** `include=member` only.
+
+        **Fields Keys:** `fields[play_events]` (`id`, `card`, `club`, `machine`,
+        `bet_id`, `played_at`, `stake_eur`, `points`, `status`, `created_at`)
+        and `fields[members]` when the Member is included. `member_id` is not
+        a field. Omitted `fields[]` returns the full list.
+      operationId: listPlayEvents
+      parameters:
+        - $ref: '#/components/parameters/QuerySortPlayEvents'
+        - $ref: '#/components/parameters/QueryFieldsPlayEvents'
+        - $ref: '#/components/parameters/QueryFieldsMembers'
+        - $ref: '#/components/parameters/QueryIncludePlayEvents'
+        - $ref: '#/components/parameters/QueryFilterCard'
+        - $ref: '#/components/parameters/QueryFilterClub'
+        - $ref: '#/components/parameters/QueryPage'
+        - $ref: '#/components/parameters/QueryPerPage'
+      responses:
+        '200':
+          description: Paginated Play Event Collection
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      message:
+                        example: Play Events Retrieved Successfully
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/PlayEvent'
+                      meta:
+                        $ref: '#/components/schemas/PaginationMetaWrapper'
+              examples:
+                default:
+                  $ref: '#/components/examples/PlayEventsIndexSuccess'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+    post:
+      tags: [Play Events]
+      summary: Record Play Event
+      description: |
+        Record one bet and its points on a single insert. Requires
+        `play-events.create` (Admin only). The same `club` and `bet_id` sent
+        again answers `409`.
+      operationId: createPlayEvent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePlayEventRequest'
+      responses:
+        '201':
+          description: Play Event Created
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      status_code:
+                        example: 201
+                      message:
+                        example: Play Event Created Successfully
+                      data:
+                        $ref: '#/components/schemas/PlayEvent'
+              examples:
+                default:
+                  $ref: '#/components/examples/PlayEventCreateSuccess'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: Play Event Already Recorded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+              examples:
+                default:
+                  $ref: '#/components/examples/PlayEventConflict'
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /members:
+    get:
+      tags: [Play Events]
+      summary: List Members
+      description: |
+        Paginated Member list with a points balance, card order by default.
+        Requires `members.list` (Admin and Manager).
+
+        **Sort Whitelist:** `card`, `name`, `id` (default `card` ascending).
+        `points_balance` is an aggregate and is not a sort column.
+
+        **Filter:** `filter[card]`, exact match.
+
+        **Fields Keys:** `fields[members]` (`id`, `card`, `name`,
+        `points_balance`, `created_at`). `points_balance` is a sum and is never
+        a selected column. A Member with no plays has balance `0`. No includes.
+        Omitted `fields[]` returns the full list.
+      operationId: listMembers
+      parameters:
+        - $ref: '#/components/parameters/QuerySortMembers'
+        - $ref: '#/components/parameters/QueryFieldsMembers'
+        - $ref: '#/components/parameters/QueryFilterCard'
+        - $ref: '#/components/parameters/QueryPage'
+        - $ref: '#/components/parameters/QueryPerPage'
+      responses:
+        '200':
+          description: Paginated Member Collection
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      message:
+                        example: Members Retrieved Successfully
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Member'
+                      meta:
+                        $ref: '#/components/schemas/PaginationMetaWrapper'
+              examples:
+                default:
+                  $ref: '#/components/examples/MembersIndexSuccess'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /play-event-imports:
+    get:
+      tags: [Play Events]
+      summary: List Play Event Imports
+      description: |
+        Paginated audit of club-export attempts, newest first. Requires
+        `play-event-imports.list` (Admin and Manager). The response has no
+        file body and no filesystem path.
+
+        **Sort Whitelist:** `created_at`, `id` (default `-created_at`).
+
+        **Filter:** `filter[source]` is `command` or `upload`.
+
+        **Include:** `include=user` only. A command row has a null user.
+
+        **Fields Keys:** `fields[play_event_imports]` (`id`, `source`,
+        `original_filename`, `outcome`, `created_count`,
+        `skipped_duplicate_count`, `skipped_invalid_count`, `message`,
+        `created_at`) and `fields[users]` (`id`, `name`) when the User is
+        included. `user_id` is not a field. Omitted `fields[]` returns the
+        full list.
+      operationId: listPlayEventImports
+      parameters:
+        - $ref: '#/components/parameters/QuerySortPlayEventImports'
+        - $ref: '#/components/parameters/QueryFieldsPlayEventImports'
+        - $ref: '#/components/parameters/QueryFieldsImportUsers'
+        - $ref: '#/components/parameters/QueryIncludePlayEventImports'
+        - $ref: '#/components/parameters/QueryFilterImportSource'
+        - $ref: '#/components/parameters/QueryPage'
+        - $ref: '#/components/parameters/QueryPerPage'
+      responses:
+        '200':
+          description: Paginated Import Collection
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      message:
+                        example: Play Event Imports Retrieved Successfully
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/PlayEventImport'
+                      meta:
+                        $ref: '#/components/schemas/PaginationMetaWrapper'
+              examples:
+                default:
+                  $ref: '#/components/examples/PlayEventImportsIndexSuccess'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+    post:
+      tags: [Play Events]
+      summary: Import Play Events
+      description: |
+        Upload a club export. Requires `play-events.import` (Admin only), and
+        the `play-event-imports` limiter (10 per minute) on top of the shared
+        API bucket. The field is `file`, extension `csv` or `txt`, at most
+        1024 KB. Success is `200` even when every row was skipped. A file the
+        Action rejects is `422` and still stores a `failed` row. A missing
+        file, a wrong extension, or an oversize file is `422` and stores nothing.
+      operationId: importPlayEvents
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: CSV or TXT Club Export, at Most 1024 KB
+      responses:
+        '200':
+          description: Play Events Imported
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      message:
+                        example: Play Events Imported Successfully
+                      data:
+                        $ref: '#/components/schemas/PlayEventImport'
+                      meta:
+                        $ref: '#/components/schemas/PlayEventImportResultMeta'
+              examples:
+                default:
+                  $ref: '#/components/examples/PlayEventImportSuccess'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422':
+          description: |
+            Validation Failed when `file` is missing, not `csv` or `txt`, or
+            over 1024 KB (no audit row). A bad header or an empty file uses
+            the Title Case reason as `message` and stores a `failed` row.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
 components:
   examples:
     UsersIndexSuccess:
@@ -3467,6 +3732,114 @@ components:
           name: Engineering
         meta: {}
 
+    PlayEventsIndexSuccess:
+      summary: Paginated Play Event Collection
+      value:
+        status: success
+        status_code: 200
+        message: Play Events Retrieved Successfully
+        data:
+          - id: 1
+            card: VC-100231
+            points: 20
+        meta:
+          pagination:
+            current_page: 1
+            per_page: 2
+            total: 1
+            last_page: 1
+
+    PlayEventCreateSuccess:
+      summary: Play Event Created
+      value:
+        status: success
+        status_code: 201
+        message: Play Event Created Successfully
+        data:
+          id: 1
+          card: VC-100231
+          club: ARK
+          machine: M07
+          bet_id: ARK-M07-000981
+          played_at: '2026-12-08T19:02:11+00:00'
+          stake_eur: '20.00'
+          points: 20
+          status: ok
+          user_id: 1
+          play_event_import_id: null
+          created_at: '2026-12-08T19:02:11+00:00'
+        meta: {}
+
+    PlayEventConflict:
+      summary: Play Event Already Recorded
+      value:
+        status: error
+        status_code: 409
+        message: Play Event Already Recorded
+        data: null
+        meta: {}
+
+    MembersIndexSuccess:
+      summary: Paginated Member Collection
+      value:
+        status: success
+        status_code: 200
+        message: Members Retrieved Successfully
+        data:
+          - id: 1
+            card: VC-100231
+            points_balance: 0
+        meta:
+          pagination:
+            current_page: 1
+            per_page: 2
+            total: 3
+            last_page: 2
+
+    PlayEventImportsIndexSuccess:
+      summary: Paginated Import Collection
+      value:
+        status: success
+        status_code: 200
+        message: Play Event Imports Retrieved Successfully
+        data:
+          - id: 1
+            outcome: imported
+            created_count: 1
+        meta:
+          pagination:
+            current_page: 1
+            per_page: 2
+            total: 1
+            last_page: 1
+
+    PlayEventImportSuccess:
+      summary: Play Events Imported
+      value:
+        status: success
+        status_code: 200
+        message: Play Events Imported Successfully
+        data:
+          id: 1
+          source: upload
+          original_filename: club.csv
+          outcome: imported
+          created_count: 1
+          skipped_duplicate_count: 0
+          skipped_invalid_count: 0
+          message: null
+          created_at: '2026-12-08T19:02:11+00:00'
+        meta:
+          errors: {}
+          lines:
+            - row: 1
+              bet_id: ARK-M07-000981
+              outcome: created
+              column: ''
+              message: ''
+          errors_truncated: false
+          lines_truncated: false
+
     TeamUpdateSuccess:
       summary: Team Updated
       value:
@@ -4153,6 +4526,124 @@ components:
           - -created_at
         default: id
 
+    QuerySortPlayEvents:
+      name: sort
+      in: query
+      schema:
+        type: string
+        enum:
+          - played_at
+          - -played_at
+          - id
+          - -id
+        default: -played_at
+
+    QuerySortMembers:
+      name: sort
+      in: query
+      schema:
+        type: string
+        enum:
+          - card
+          - -card
+          - name
+          - -name
+          - id
+          - -id
+        default: card
+
+    QuerySortPlayEventImports:
+      name: sort
+      in: query
+      schema:
+        type: string
+        enum:
+          - created_at
+          - -created_at
+          - id
+          - -id
+        default: -created_at
+
+    QueryIncludePlayEvents:
+      name: include
+      in: query
+      schema:
+        type: string
+        maxLength: 255
+        example: member
+      description: Comma-Separated Eager Loads. Allowed `member`.
+
+    QueryIncludePlayEventImports:
+      name: include
+      in: query
+      schema:
+        type: string
+        maxLength: 255
+        example: user
+      description: Comma-Separated Eager Loads. Allowed `user`.
+
+    QueryFieldsPlayEvents:
+      name: fields[play_events]
+      in: query
+      schema:
+        type: string
+        maxLength: 255
+        example: id,card,points
+      description: "Sparse Fieldset. Allowed: `id`, `card`, `club`, `machine`, `bet_id`, `played_at`, `stake_eur`, `points`, `status`, `created_at`. `member_id` is not a field."
+
+    QueryFieldsMembers:
+      name: fields[members]
+      in: query
+      schema:
+        type: string
+        maxLength: 255
+        example: id,card,points_balance
+      description: "Sparse Fieldset. Allowed: `id`, `card`, `name`, `points_balance`, `created_at`. `points_balance` is a sum and is never selected as a column."
+
+    QueryFieldsPlayEventImports:
+      name: fields[play_event_imports]
+      in: query
+      schema:
+        type: string
+        maxLength: 255
+        example: id,outcome,created_count
+      description: "Sparse Fieldset. Allowed: `id`, `source`, `original_filename`, `outcome`, `created_count`, `skipped_duplicate_count`, `skipped_invalid_count`, `message`, `created_at`. `user_id` is not a field."
+
+    QueryFieldsImportUsers:
+      name: fields[users]
+      in: query
+      schema:
+        type: string
+        maxLength: 255
+        example: id,name
+      description: Sparse Fieldset for the Included User. Allowed `id`, `name`.
+
+    QueryFilterCard:
+      name: filter[card]
+      in: query
+      schema:
+        type: string
+        maxLength: 32
+        example: VC-100877
+      description: Exact Card Match. An unknown card on a list is an empty page.
+
+    QueryFilterClub:
+      name: filter[club]
+      in: query
+      schema:
+        type: string
+        maxLength: 16
+        example: ARK
+      description: Exact Club Match.
+
+    QueryFilterImportSource:
+      name: filter[source]
+      in: query
+      schema:
+        type: string
+        enum: [command, upload]
+      description: Exact Import Source.
+
     QueryIncludeUsers:
       name: include
       in: query
@@ -4581,6 +5072,177 @@ components:
           type: integer
         name:
           type: string
+
+    PlayEvent:
+      type: object
+      required: []
+      description: |
+        One recorded bet. Every key is present unless the sparse fieldset
+        omits it. `member` is present unless `include` omits it.
+      properties:
+        id:
+          type: integer
+          description: Present unless the sparse fieldset omits it
+        card:
+          type: string
+          description: Present unless the sparse fieldset omits it
+        club:
+          type: string
+          description: Present unless the sparse fieldset omits it
+        machine:
+          type: string
+          description: Present unless the sparse fieldset omits it
+        bet_id:
+          type: string
+          description: Present unless the sparse fieldset omits it
+        played_at:
+          $ref: '#/components/schemas/ApiDateTime'
+          description: Present unless the sparse fieldset omits it
+        stake_eur:
+          type: string
+          description: Present unless the sparse fieldset omits it. Decimal string, never a float
+        points:
+          type: integer
+          description: Present unless the sparse fieldset omits it. Whole euros, remainder dropped
+        status:
+          type: string
+          description: Present unless the sparse fieldset omits it
+        created_at:
+          $ref: '#/components/schemas/ApiDateTime'
+          description: Present unless the sparse fieldset omits it
+        member:
+          $ref: '#/components/schemas/Member'
+          description: Present unless `include` omits it
+
+    Member:
+      type: object
+      required: []
+      description: |
+        A club Member. Every key is present unless the sparse fieldset omits
+        it. `points_balance` is the sum of Play Event points. A Member with no
+        plays has `0`.
+      properties:
+        id:
+          type: integer
+          description: Present unless the sparse fieldset omits it
+        card:
+          type: string
+          description: Present unless the sparse fieldset omits it
+        name:
+          type: string
+          description: Present unless the sparse fieldset omits it
+        points_balance:
+          type: integer
+          description: Present unless the sparse fieldset omits it
+        created_at:
+          $ref: '#/components/schemas/ApiDateTime'
+          description: Present unless the sparse fieldset omits it
+
+    PlayEventImport:
+      type: object
+      required: []
+      description: |
+        One club-export attempt. Every key is present unless the sparse
+        fieldset omits it. `user` is present unless `include` omits it. There
+        is no file body and no filesystem path.
+      properties:
+        id:
+          type: integer
+          description: Present unless the sparse fieldset omits it
+        source:
+          type: string
+          enum: [command, upload]
+          description: Present unless the sparse fieldset omits it
+        original_filename:
+          type: string
+          nullable: true
+          description: Present unless the sparse fieldset omits it. Basename label only
+        outcome:
+          type: string
+          enum: [imported, failed]
+          description: Present unless the sparse fieldset omits it
+        created_count:
+          type: integer
+          description: Present unless the sparse fieldset omits it
+        skipped_duplicate_count:
+          type: integer
+          description: Present unless the sparse fieldset omits it
+        skipped_invalid_count:
+          type: integer
+          description: Present unless the sparse fieldset omits it
+        message:
+          type: string
+          nullable: true
+          description: Present unless the sparse fieldset omits it. File-level failure only
+        created_at:
+          $ref: '#/components/schemas/ApiDateTime'
+          description: Present unless the sparse fieldset omits it
+        user:
+          $ref: '#/components/schemas/UserReference'
+          nullable: true
+          description: Present unless `include` omits it
+
+    PlayEventImportLine:
+      type: object
+      required: [row, bet_id, outcome, column, message]
+      properties:
+        row:
+          type: integer
+        bet_id:
+          type: string
+        outcome:
+          type: string
+          enum: [created, skipped_duplicate, skipped_invalid]
+        column:
+          type: string
+        message:
+          type: string
+
+    PlayEventImportResultMeta:
+      type: object
+      required: [errors, lines, errors_truncated, lines_truncated]
+      properties:
+        errors:
+          type: object
+          additionalProperties:
+            type: string
+          description: Invalid cells keyed `rows.{n}.{column}`. Duplicates are not errors
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlayEventImportLine'
+        errors_truncated:
+          type: boolean
+          description: True when more than 50 cell errors existed. Counts still include every skip
+        lines_truncated:
+          type: boolean
+          description: True when more than 50 outcome lines existed. Counts still include every row
+
+    CreatePlayEventRequest:
+      type: object
+      required: [club, machine, bet_id, card, played_at, stake_eur, status]
+      properties:
+        club:
+          type: string
+          maxLength: 16
+        machine:
+          type: string
+          maxLength: 16
+        bet_id:
+          type: string
+          maxLength: 64
+        card:
+          type: string
+          maxLength: 32
+        played_at:
+          type: string
+          example: '2026-12-08T19:02:11'
+        stake_eur:
+          type: string
+          example: '20.00'
+        status:
+          type: string
+          enum: [ok]
 
     WebhookEndpoint:
       type: object

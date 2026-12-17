@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Play Events can be recorded once and listed, a CSV import shares that write between a command and an upload and leaves an audit row, and Members expose a points balance
+
 ## [4.0.3] - 2026-12-16
 
 ### Changed

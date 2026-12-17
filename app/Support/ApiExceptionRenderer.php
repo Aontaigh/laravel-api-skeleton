@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Support;
 
 use App\Exceptions\Auth\OAuthTokenRequestException;
+use App\Exceptions\DuplicatePlayEventException;
+use App\Exceptions\InvalidPlayEventImportException;
 use App\Exceptions\InvalidTokenAbilitiesException;
 use App\Exceptions\InvalidTokenExpirationException;
 use App\Services\Permissions\PermissionAbilityCatalog;
@@ -65,6 +67,8 @@ final class ApiExceptionRenderer
         $exceptions->render(self::renderThrottle(...));
         $exceptions->render(self::renderAccessDenied(...));
         $exceptions->render(self::renderNotFound(...));
+        $exceptions->render(self::renderDuplicatePlayEvent(...));
+        $exceptions->render(self::renderInvalidPlayEventImport(...));
         $exceptions->render(self::renderHttpException(...));
         $exceptions->render(self::renderThrowable(...));
     }
@@ -385,6 +389,50 @@ final class ApiExceptionRenderer
             request: $request,
             message: $message,
             statusCode: 404,
+        );
+    }
+
+    /**
+     * Render a repeated bet as 409 with the replay message.
+     *
+     * A generic `HttpException` 409 would use the status text `Conflict`. The
+     * deck says the same bet is refused, so the message names the replay.
+     *
+     * @param  DuplicatePlayEventException $exception the unique-index refusal
+     * @param  Request                     $request   the inbound request
+     * @return JsonResponse|null           the envelope, or null when the request is not an API route
+     */
+    private static function renderDuplicatePlayEvent(
+        DuplicatePlayEventException $exception,
+        Request $request,
+    ): ?JsonResponse {
+        return self::envelope(
+            request: $request,
+            message: $exception->getMessage(),
+            statusCode: 409,
+        );
+    }
+
+    /**
+     * Render a file the import Action rejected as 422.
+     *
+     * The message is the Title Case reason (missing column, empty file, and
+     * the rest of that catalogue). The Action has already written a `failed`
+     * row. This is not the FormRequest failure for a missing upload, which
+     * never reaches the Action.
+     *
+     * @param  InvalidPlayEventImportException $exception the file-level failure
+     * @param  Request                         $request   the inbound request
+     * @return JsonResponse|null               the envelope, or null when the request is not an API route
+     */
+    private static function renderInvalidPlayEventImport(
+        InvalidPlayEventImportException $exception,
+        Request $request,
+    ): ?JsonResponse {
+        return self::envelope(
+            request: $request,
+            message: $exception->getMessage(),
+            statusCode: 422,
         );
     }
 

@@ -178,6 +178,34 @@ check TeamUpdateSuccess "$(openapi_example TeamUpdateSuccess)" \
 check TeamDeleteSuccess "$(openapi_example TeamDeleteSuccess)" \
   "$(api DELETE "/teams/${TEAM_ID}" "$ADMIN_TOKEN")"
 
+artisan tinker --execute="(new Database\\Seeders\\MemberSeeder)->run();" >/dev/null 2>&1
+
+PLAY_BET="openapi-play-$(date +%s)-${RANDOM}"
+PLAY_CREATE="$(api POST '/play-events' "$ADMIN_TOKEN" "{\"club\":\"ARK\",\"machine\":\"M07\",\"bet_id\":\"${PLAY_BET}\",\"card\":\"VC-100231\",\"played_at\":\"2026-12-08T19:02:11\",\"stake_eur\":\"20.00\",\"status\":\"ok\"}")"
+check PlayEventCreateSuccess "$(openapi_example PlayEventCreateSuccess)" "$PLAY_CREATE"
+
+check PlayEventsIndexSuccess "$(openapi_example PlayEventsIndexSuccess)" \
+  "$(api GET '/play-events?per_page=2&fields%5Bplay_events%5D=id,card,points')"
+
+check MembersIndexSuccess "$(openapi_example MembersIndexSuccess)" \
+  "$(api GET '/members?per_page=2&fields%5Bmembers%5D=id,card,points_balance')"
+
+CONFLICT_BET="openapi-conflict-bet"
+api POST '/play-events' "$ADMIN_TOKEN" "{\"club\":\"ARK\",\"machine\":\"M07\",\"bet_id\":\"${CONFLICT_BET}\",\"card\":\"VC-100231\",\"played_at\":\"2026-12-08T19:02:11\",\"stake_eur\":\"10.00\",\"status\":\"ok\"}" >/dev/null
+check PlayEventConflict "$(openapi_example PlayEventConflict)" \
+  "$(api POST '/play-events' "$ADMIN_TOKEN" "{\"club\":\"ARK\",\"machine\":\"M07\",\"bet_id\":\"${CONFLICT_BET}\",\"card\":\"VC-100231\",\"played_at\":\"2026-12-08T19:02:11\",\"stake_eur\":\"10.00\",\"status\":\"ok\"}")"
+
+IMPORT_BET="openapi-import-$(date +%s)-${RANDOM}"
+IMPORT_CSV="$(mktemp)"
+trap 'rm -f "$IMPORT_CSV"' EXIT
+printf 'club,machine,bet_id,card,played_at,stake_eur,status\nARK,M07,%s,VC-100231,2026-12-08T19:02:11,20.00,ok\n' "$IMPORT_BET" > "$IMPORT_CSV"
+IMPORT_RESPONSE="$(curl -s -X POST -H "Authorization: Bearer ${ADMIN_TOKEN}" -H "Accept: application/json" -F "file=@${IMPORT_CSV};filename=club.csv" "${BASE}/play-event-imports")"
+rm -f "$IMPORT_CSV"
+check PlayEventImportSuccess "$(openapi_example PlayEventImportSuccess)" "$IMPORT_RESPONSE"
+
+check PlayEventImportsIndexSuccess "$(openapi_example PlayEventImportsIndexSuccess)" \
+  "$(api GET '/play-event-imports?per_page=2&fields%5Bplay_event_imports%5D=id,outcome,created_count')"
+
 HOOK_CREATE="$(api POST '/webhook-endpoints' "$ADMIN_TOKEN" '{"name":"openapi-hook","url":"https://8.8.8.8/hooks","events":["user.created"]}')"
 check WebhookEndpointCreateSuccess "$(openapi_example WebhookEndpointCreateSuccess)" "$HOOK_CREATE"
 HOOK_ID="$(echo "$HOOK_CREATE" | "$PHP_BIN" -r 'echo json_decode(stream_get_contents(STDIN), true, 512, JSON_THROW_ON_ERROR)["data"]["endpoint"]["id"];')"
