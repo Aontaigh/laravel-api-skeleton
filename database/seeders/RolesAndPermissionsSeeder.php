@@ -88,6 +88,11 @@ final class RolesAndPermissionsSeeder extends Seeder
         'teams.create',            // POST /api/teams
         'teams.update',            // PATCH /api/teams/{team}
         'teams.delete',            // DELETE /api/teams/{team}
+        'play-events.list',        // GET /api/play-events
+        'play-events.create',      // POST /api/play-events
+        'play-events.import',      // POST /api/play-event-imports
+        'play-event-imports.list', // GET /api/play-event-imports
+        'members.list',            // GET /api/members
         'permissions.list',        // GET /api/permissions
         'sessions.list-own',       // GET /api/sessions (own sessions only)
         'sessions.list-all',       // cross-user row scope on the session index
@@ -134,6 +139,11 @@ final class RolesAndPermissionsSeeder extends Seeder
             'teams.create',
             'teams.update',
             'teams.delete',
+            'play-events.list',
+            'play-events.create',
+            'play-events.import',
+            'play-event-imports.list',
+            'members.list',
             'permissions.list',
             'sessions.list-own',
             'sessions.list-all',
@@ -149,6 +159,9 @@ final class RolesAndPermissionsSeeder extends Seeder
             'tokens.create-own',
             'tokens.revoke-own',
             'teams.list',
+            'play-events.list',
+            'play-event-imports.list',
+            'members.list',
             'permissions.list',
             'sessions.list-own',
             'sessions.revoke-own',

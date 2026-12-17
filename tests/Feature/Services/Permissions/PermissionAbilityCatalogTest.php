@@ -65,7 +65,13 @@ final class PermissionAbilityCatalogTest extends TestCase
         $this->assertContains('tokens.list-own', $names);
         $this->assertContains('users.delete', $names);
         $this->assertContains('users.restore', $names);
-        $this->assertCount(34, $names);
+        $this->assertContains('play-events.list', $names);
+        $this->assertContains('play-events.create', $names);
+        $this->assertContains('play-events.import', $names);
+        $this->assertContains('play-event-imports.list', $names);
+        $this->assertContains('members.list', $names);
+        // The ledger adds five names to the skeleton catalogue. A sixth has to update this count.
+        $this->assertCount(39, $names);
     }
 
     /**

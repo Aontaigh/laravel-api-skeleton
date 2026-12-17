@@ -250,6 +250,19 @@ final class AppServiceProvider extends ServiceProvider
         });
 
         /*
+         * Club-export uploads. A dedicated bucket sits on top of `throttle:api`
+         * so one Admin cannot stream files through the shared API ceiling.
+         * The key matches the webhook limiter: the User ID, with the address
+         * when the request has no User.
+         */
+        RateLimiter::for('play-event-imports', static function (Request $request) {
+            $user = $request->user();
+
+            return Limit::perMinute(config()->integer('api.play_event_import_rate_limit_per_minute'))
+                ->by($user !== null ? (string) $user->id : IpAddress::normalise($request->ip()));
+        });
+
+        /*
          * Login and registration share the composite email+IP shape but carry
          * separate per-IP ceilings: registration is cheaper to abuse for
          * account-creation spam (tighter ceiling), while login needs headroom
