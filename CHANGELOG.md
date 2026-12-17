@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.4] - 2026-12-17
+
+### Fixed
+
+- **Guzzle Proxy Header:** `guzzlehttp/guzzle` moves from 8.8.0 to 8.8.1, and `guzzlehttp/psr7` moves from 3.6.2 to 3.7.0. Versions before 8.8.1 accept a proxy request header as the HTTP proxy on CLI application servers ([Guzzle Proxy Header Advisory](https://github.com/guzzle/guzzle/security/advisories/GHSA-jxpx-53gf-mvvw)).
+
 ## [4.0.3] - 2026-12-16
 
 ### Changed
@@ -1293,7 +1299,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **OpenAPI and Docs:** OpenAPI specification, permissions reference, and performance notes
 - **CI Quality Gates:** CI quality gates: Pint, Larastan level 10, PHPUnit with 90% line-coverage gate, and `composer audit`
 - **Laravel Sail Setup:** Laravel Sail setup with MySQL and Redis for local development
-[Unreleased]: https://github.com/Aontaigh/laravel-api-skeleton/compare/v4.0.3...HEAD
+[Unreleased]: https://github.com/Aontaigh/laravel-api-skeleton/compare/v4.0.4...HEAD
+[4.0.4]: https://github.com/Aontaigh/laravel-api-skeleton/compare/v4.0.3...v4.0.4
 [4.0.3]: https://github.com/Aontaigh/laravel-api-skeleton/compare/v4.0.2...v4.0.3
 [4.0.2]: https://github.com/Aontaigh/laravel-api-skeleton/compare/v4.0.1...v4.0.2
 [4.0.1]: https://github.com/Aontaigh/laravel-api-skeleton/compare/v4.0.0...v4.0.1
