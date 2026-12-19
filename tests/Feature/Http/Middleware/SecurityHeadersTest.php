@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Http\Middleware;
 
 use App\Http\Middleware\SecurityHeaders;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Testing\TestResponse;
@@ -20,6 +21,8 @@ use Tests\TestCase;
 #[CoversClass(SecurityHeaders::class)]
 final class SecurityHeadersTest extends TestCase
 {
+    use RefreshDatabase;
+
     /*
     |--------------------------------------------------------------------------
     | Setup / Teardown

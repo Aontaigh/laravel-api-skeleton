@@ -822,7 +822,7 @@ Run locally (Sail - it is the pinned PHP 8.5.12, whatever the host runs):
 ./vendor/bin/sail composer verify:php-version    # .php-version, composer.json and docker/8.5 agree
 ./vendor/bin/sail composer verify:php-cve-floor  # the pin and the running PHP meet the patched floor
 ./vendor/bin/sail composer verify:service-parity # CI matches compose.yaml's DB and cache, ext-* included
-./vendor/bin/sail composer test          # PHPUnit
+./vendor/bin/sail composer test          # PHPUnit (parallel)
 ./vendor/bin/sail composer test:coverage:check   # 90% line-coverage gate
 ./vendor/bin/sail composer verify:version        # composer.json / docs/reference/openapi.yaml / git tag agree
 ./vendor/bin/sail composer ci            # the chain below
@@ -920,7 +920,7 @@ Two consequences worth knowing:
 
 ## 🧪 Testing
 
-**Run It:** `./vendor/bin/sail composer test` for the suite, or step 4 in
+**Run It:** `./vendor/bin/sail composer test` for the parallel suite, or step 4 in
 [docs/how-to/testing.md](docs/how-to/testing.md) for the full gate list with the coverage floor. Use Sail,
 not a host `php` - the project requires `^8.5.12`.
 
