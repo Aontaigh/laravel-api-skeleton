@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Parallel PHPUnit Runs:** `composer test` and `composer test:coverage` now run through `artisan test --parallel` with ParaTest. Each worker gets its own `testing_test_<token>` database; the base `TestCase` fails a test that queries the database without a database trait. CI grants the Sail `testing%` grant to the MySQL service and adds a PHPUnit 12 compatibility job.
+
 ## [4.0.4] - 2026-12-17
 
 ### Fixed

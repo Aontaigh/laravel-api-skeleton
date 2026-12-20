@@ -56,27 +56,53 @@ CI seeds with `artisan migrate --force --seed` rather than `migrate:fresh`,
 because a CI database is already empty. Locally, `migrate:fresh` is what
 guarantees the state above.
 
-### One Suite at a Time Against One Testing Database
+### Parallel Workers and Tokenized Databases
 
-`composer test` runs the suite **serially** against the single `testing`
-database. Never overlap two runs of it - a second suite shares that database,
-and the interference reads as flakiness: duplicate-key errors in the seeder
-(`1062`, `1213` deadlocks on `permissions` / `roles`), count assertions that
-see the other run's rows, and failures that vanish in isolation. Before
-re-running after a "flake", confirm no earlier run is still alive - a stopped
-agent task or a backgrounded command is the usual suspect.
+`composer test` and `composer test:coverage` run `artisan test --parallel` through
+ParaTest. Each worker gets its own database (`testing_test_1`, `testing_test_2`, ...)
+and cache prefix. The suite must still produce the same counts as a serial run.
 
-Checking from the host misses it: `sail test` executes PHPUnit **inside the
-container**, so `ps aux | grep phpunit` on the host sees nothing. Check in the
-container instead:
+Only classes that use `RefreshDatabase`, `DatabaseMigrations`, `DatabaseTransactions`
+or `DatabaseTruncation` are switched to a worker database. `tests/TestCase.php`
+enforces that: a class with none of those traits that queries the database fails at
+teardown. Add a trait to any class that reaches the database without one.
+
+`--processes` defaults to `auto` (the container's CPU count). Override it with
+`composer test -- --processes=2`. Debug serially with
+`./vendor/bin/sail artisan test`, which runs against the shared `testing` database.
+
+Never overlap two parallel runs. Tokens restart at 1, so two concurrent runs share
+`testing_test_1..N` and the interference reads as flakiness: duplicate-key errors in
+the seeder (`1062`, `1213` deadlocks on `permissions` / `roles`), count assertions
+that see the other run's rows, and failures that vanish in isolation. Before
+re-running after a "flake", confirm no earlier run is still alive - a stopped agent
+task or a backgrounded command is the usual suspect. Checking from the host misses
+it because PHPUnit runs in the container:
 
 ```bash
 ./vendor/bin/sail exec laravel.test ps aux | grep -i phpunit
 ```
 
-Parallel runs are the supported way to get concurrency: `artisan test --parallel`
-gives every worker its own tokenised database (`testing_1`, `testing_2`, ...),
-which is the only shape in which concurrent suites are safe.
+Reset and remove the worker databases with `--recreate-databases` and
+`--drop-databases`. Collision reads its own flags only before the first option it
+does not define, so put them first:
+
+```bash
+./vendor/bin/sail artisan test --parallel --drop-databases
+./vendor/bin/sail artisan test --parallel --drop-databases --coverage-clover=storage/coverage/clover.xml
+```
+
+Appending `--drop-databases` to `composer test:coverage` puts it after
+`--coverage-clover`, so Collision does not see it; use the artisan form above for
+coverage plus clean-up. Under PAO, those two flags do nothing; set
+`./vendor/bin/sail bash -c 'PAO_DISABLE=1 composer test -- --drop-databases'` to
+turn PAO off. `--functional` is unsupported because `GeoipUpdateCommandTest` writes
+a fixed path. If a worker database is missing the grant, run the Sail init script
+inside the MySQL container:
+
+```bash
+./vendor/bin/sail exec mysql bash /docker-entrypoint-initdb.d/10-create-testing-database.sh
+```
 
 ### Two Network Namespaces, One Port Number
 
@@ -113,7 +139,8 @@ wrong namespace, not that the API is down.
 
 ## Quality Gates
 
-Run in this order; stop at the first failure.
+Run in this order; stop at the first failure. Step 3 is the quick local loop; step 4 replaces it
+when you need the coverage gate.
 
 Each scanner runs from a pinned container image through its wrapper, so the image pin, the
 threshold and the target live in one place and cannot drift from `ci.yml`. Override one only to
@@ -147,8 +174,8 @@ run on the host.
 | 1e   | Sail            | `./vendor/bin/sail composer verify:php-cve-floor` | The pin, and the PHP running this gate, meet the patched release for their line                                      | `PHP Patch Verified`                              |
 | 1f   | Sail            | `./vendor/bin/sail composer verify:service-parity` | CI's `services:` images are `compose.yaml`'s pinned database and cache, and every job that installs the lock offers the extensions it requires | `Service Stack Parity Passed`                     |
 | 2    | Sail            | `./vendor/bin/sail composer analyse`              | Larastan at level 10 with strict, deprecation, and PHPUnit rules ([phpstan.neon](../../phpstan.neon))                   | `No errors`                                       |
-| 3    | Sail            | `./vendor/bin/sail composer test`                 | Full PHPUnit suite (unit + feature)                                                                                  | All pass                                          |
-| 4    | Sail            | `./vendor/bin/sail composer test:coverage:check`  | Step 3 plus the 90% line-coverage gate over `app/`                                                                   | `Coverage Gate Passed`, and `PHPUnit Warnings: 0` |
+| 3    | Sail            | `./vendor/bin/sail composer test`                 | Parallel PHPUnit suite (unit + feature); quick local loop                                                            | All pass                                          |
+| 4    | Sail            | `./vendor/bin/sail composer test:coverage:check`  | Replaces step 3: parallel suite plus the 90% line-coverage gate over `app/`                                          | `Coverage Gate Passed`, and `PHPUnit Warnings: 0` |
 | 5    | Sail            | `./vendor/bin/sail composer verify:version`       | `composer.json`, `docs/reference/openapi.yaml`, and the git tag agree                                                          | `is in Sync`                                      |
 | 6    | Sail            | `./vendor/bin/sail composer audit --locked`       | Known Composer advisories                                                                                            | `No security vulnerability advisories found`      |
 | 6a   | Sail            | `./vendor/bin/sail npm run audit:prod`            | npm advisories in production dependencies only (`--omit=dev --audit-level=critical`)                                | `found 0 vulnerabilities`                         |

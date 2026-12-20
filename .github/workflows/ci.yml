@@ -5,6 +5,7 @@ name: CI
 #   - Pint (format)
 #   - Larastan Level 10 + strict + deprecation rules (static analysis)
 #   - PHPUnit + coverage gate (>= 90% line coverage on `app/`)
+#   - PHPUnit 12 compatibility (non-coverage)
 #   - composer audit (any advisory in production deps = fail)
 #   - npm audit (critical advisories in production deps = fail)
 #   - Semgrep SAST (PHP, Laravel security, and GitHub Actions rule packs)
@@ -13,8 +14,8 @@ name: CI
 #   - Base image references (every FROM / COPY --from resolves in its registry)
 #
 # Each gate is its own job so a failure in one (e.g. a Pint nit) does not
-# mask failures in another (e.g. a Larastan regression). All jobs are
-# read-only against the repository.
+# mask failures in another (e.g. a Larastan regression). No job writes to
+# the remote repository.
 
 on:
     pull_request:
@@ -273,6 +274,16 @@ jobs:
                   cp .env.ci .env
                   php artisan key:generate --force
 
+            - name: Grant Parallel Test Databases
+              env:
+                  MYSQL_CONTAINER: ${{ job.services.mysql.id }}
+              run: |
+                  if [ -z "$MYSQL_CONTAINER" ]; then
+                      echo "::error::MySQL service container id is empty; expected a service named mysql"
+                      exit 1
+                  fi
+                  docker exec -i "$MYSQL_CONTAINER" bash < vendor/laravel/sail/database/mysql/create-testing-database.sh
+
             - name: Run PHPUnit With Coverage Gate
               run: composer test:coverage:check
 
@@ -284,6 +295,84 @@ jobs:
                   path: storage/coverage/clover.xml
                   if-no-files-found: warn
                   retention-days: 14
+
+    # ---------------------------------------------------------------------
+    # PHPUnit 12 Compatibility
+    #
+    # The lock stays on PHPUnit 13. This job proves the supported PHPUnit 12
+    # path without coverage. It resolves 12.5.x, asserts the resolved major,
+    # grants the Sail testing% grant, and runs the same parallel suite.
+    # ---------------------------------------------------------------------
+    tests-phpunit-12:
+        name: PHPUnit 12 Compatibility
+        runs-on: ${{ vars.GH_RUNNER_NAME || 'ubuntu-26.04' }}
+        timeout-minutes: 15
+
+        services:
+            mysql:
+                image: mirror.gcr.io/library/mysql:8.4.13@sha256:76f0358884cb92d9a086d24e5671c38048d3fef40f2588703d73eb55392d6b69
+                env:
+                    MYSQL_ROOT_PASSWORD: password
+                    MYSQL_USER: sail
+                    MYSQL_PASSWORD: password
+                    MYSQL_DATABASE: testing
+                ports:
+                    - 3306:3306
+                options: >-
+                    --health-cmd "mysqladmin ping -h 127.0.0.1 -u root -ppassword"
+                    --health-interval 5s
+                    --health-timeout 5s
+                    --health-retries 10
+
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  persist-credentials: false
+
+            - name: Setup PHP
+              uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+              with:
+                  php-version-file: '.php-version'
+                  extensions: pdo, pdo_mysql, mbstring, intl, bcmath, exif, redis, igbinary
+                  coverage: none
+                  tools: composer:v2
+
+            - name: Install Composer Dependencies
+              uses: ramsey/composer-install@65e4f84970763564f46a70b8a54b90d033b3bdda # 4.0.0
+              with:
+                  composer-options: '--prefer-dist --no-progress'
+
+            - name: Resolve PHPUnit 12
+              run: composer update 'phpunit/phpunit:^12.5.23' brianium/paratest --with-dependencies --no-interaction --no-progress --no-ansi
+
+            - name: Require PHPUnit 12
+              run: |
+                  version="$(vendor/bin/phpunit --version | awk '{print $2}')"
+                  case "$version" in
+                      12.*) ;;
+                      *)
+                          echo "::error::Expected PHPUnit 12, Resolved $version"
+                          exit 1
+                          ;;
+                  esac
+
+            - name: Prepare .env
+              run: |
+                  cp .env.ci .env
+                  php artisan key:generate --force
+
+            - name: Grant Parallel Test Databases
+              env:
+                  MYSQL_CONTAINER: ${{ job.services.mysql.id }}
+              run: |
+                  if [ -z "$MYSQL_CONTAINER" ]; then
+                      echo "::error::MySQL service container id is empty; expected a service named mysql"
+                      exit 1
+                  fi
+                  docker exec -i "$MYSQL_CONTAINER" bash < vendor/laravel/sail/database/mysql/create-testing-database.sh
+
+            - name: Run PHPUnit
+              run: composer test
 
     # ---------------------------------------------------------------------
     # Security Audit (composer audit + npm audit)
@@ -636,7 +725,7 @@ jobs:
         name: All Quality Gates
         runs-on: ${{ vars.GH_RUNNER_NAME || 'ubuntu-26.04' }}
         timeout-minutes: 5
-        needs: [format, link-check, frontend, static-analysis, tests, audit, openapi-examples, semgrep, zizmor, hadolint, base-images, shellcheck, workflow-lint]
+        needs: [format, link-check, frontend, static-analysis, tests, tests-phpunit-12, audit, openapi-examples, semgrep, zizmor, hadolint, base-images, shellcheck, workflow-lint]
         if: always()
         steps:
             - name: Require Every Gate to Pass
@@ -653,6 +742,7 @@ jobs:
                   check "Frontend Build" "${{ needs.frontend.result }}"
                   check "Larastan" "${{ needs.static-analysis.result }}"
                   check "PHPUnit + Coverage" "${{ needs.tests.result }}"
+                  check "PHPUnit 12 Compatibility" "${{ needs.tests-phpunit-12.result }}"
                   check "Security Audit" "${{ needs.audit.result }}"
                   check "OpenAPI Examples" "${{ needs.openapi-examples.result }}"
                   check "Semgrep" "${{ needs.semgrep.result }}"

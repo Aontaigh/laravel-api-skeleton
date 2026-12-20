@@ -7,6 +7,7 @@ namespace Tests\Feature\Http;
 use App\Models\User;
 use App\Support\ApiResponse;
 use Database\Seeders\RolesAndPermissionsSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -19,6 +20,8 @@ use Tests\TestCase;
 #[CoversClass(ApiResponse::class)]
 final class ApiAuthenticationTest extends TestCase
 {
+    use RefreshDatabase;
+
     /*
     |--------------------------------------------------------------------------
     | Tests

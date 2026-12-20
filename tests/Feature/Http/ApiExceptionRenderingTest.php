@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Support\ApiExceptionRenderer;
 use App\Support\ApiResponse;
 use Database\Seeders\RolesAndPermissionsSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
@@ -33,6 +34,7 @@ final class ApiExceptionRenderingTest extends TestCase
     */
 
     use AssertsApiEnvelope;
+    use RefreshDatabase;
 
     /*
     |--------------------------------------------------------------------------

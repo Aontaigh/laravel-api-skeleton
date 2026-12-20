@@ -65,16 +65,4 @@ abstract class UnitTestCase extends TestCase
 
         return is_string($sql) ? $sql : '';
     }
-
-    /**
-     * Fail the test when any database query runs during a unit test.
-     *
-     * @return void
-     */
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        $this->expectsDatabaseQueryCount(0);
-    }
 }
