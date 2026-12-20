@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.5] - 2026-12-20
+
 ### Changed
 
 - **Parallel PHPUnit Runs:** `composer test` and `composer test:coverage` now run through `artisan test --parallel` with ParaTest. Each worker gets its own `testing_test_<token>` database; the base `TestCase` fails a test that queries the database without a database trait. CI grants the Sail `testing%` grant to the MySQL service and adds a PHPUnit 12 compatibility job.
@@ -1303,7 +1305,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **OpenAPI and Docs:** OpenAPI specification, permissions reference, and performance notes
 - **CI Quality Gates:** CI quality gates: Pint, Larastan level 10, PHPUnit with 90% line-coverage gate, and `composer audit`
 - **Laravel Sail Setup:** Laravel Sail setup with MySQL and Redis for local development
-[Unreleased]: https://github.com/Aontaigh/laravel-api-skeleton/compare/v4.0.4...HEAD
+[Unreleased]: https://github.com/Aontaigh/laravel-api-skeleton/compare/v4.0.5...HEAD
+[4.0.5]: https://github.com/Aontaigh/laravel-api-skeleton/compare/v4.0.4...v4.0.5
 [4.0.4]: https://github.com/Aontaigh/laravel-api-skeleton/compare/v4.0.3...v4.0.4
 [4.0.3]: https://github.com/Aontaigh/laravel-api-skeleton/compare/v4.0.2...v4.0.3
 [4.0.2]: https://github.com/Aontaigh/laravel-api-skeleton/compare/v4.0.1...v4.0.2
