@@ -64,7 +64,7 @@ jobs:
                   persist-credentials: false
 
             - name: Setup PHP
-              uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+              uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
               with:
                   php-version-file: '.php-version'
                   # The same set every composer job installs, so a job that runs
@@ -182,7 +182,7 @@ jobs:
                   persist-credentials: false
 
             - name: Setup PHP
-              uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+              uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
               with:
                   php-version-file: '.php-version'
                   # The same set every composer job installs, so a job that runs
@@ -253,7 +253,7 @@ jobs:
                   persist-credentials: false
 
             - name: Setup PHP
-              uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+              uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
               with:
                   php-version-file: '.php-version'
                   extensions: pdo, pdo_mysql, mbstring, intl, bcmath, exif, redis, igbinary
@@ -330,7 +330,7 @@ jobs:
                   persist-credentials: false
 
             - name: Setup PHP
-              uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+              uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
               with:
                   php-version-file: '.php-version'
                   extensions: pdo, pdo_mysql, mbstring, intl, bcmath, exif, redis, igbinary
@@ -394,7 +394,7 @@ jobs:
                   persist-credentials: false
 
             - name: Setup PHP
-              uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+              uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
               with:
                   php-version-file: '.php-version'
                   # The same set every composer job installs, so a job that runs
@@ -475,7 +475,7 @@ jobs:
                   persist-credentials: false
 
             - name: Setup PHP
-              uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+              uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
               with:
                   php-version-file: '.php-version'
                   extensions: pdo, pdo_mysql, mbstring, intl, bcmath, exif, redis, igbinary
@@ -553,7 +553,7 @@ jobs:
                   github.event.pull_request.head.repo.full_name == github.repository)
               # Code scanning upload needs GHAS on private repos; the scan step below is the merge gate
               continue-on-error: true
-              uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+              uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
               with:
                   sarif_file: semgrep.sarif
                   category: semgrep
@@ -603,7 +603,7 @@ jobs:
               # Code scanning upload needs GHAS on private repos; the Require step below is the merge gate
               continue-on-error: true
               # Pinned third-party action per .github/zizmor.yml policy.
-              uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+              uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
               with:
                   sarif_file: zizmor.sarif
                   category: zizmor
