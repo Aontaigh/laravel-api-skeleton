@@ -7,7 +7,7 @@
 # opts out of automatic tag moves, so Dependabot's `/docker/8.5` entry refreshes it within
 # this tag and `scripts/lint/check-base-image-refs.py` fails a pruned reference at review
 # time rather than at a build.
-FROM ubuntu:24.04@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b
+FROM ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09
 
 LABEL maintainer="Taylor Otwell"
 
